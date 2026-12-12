@@ -1,0 +1,7 @@
+{
+  "name": "tinypawn-engine",
+  "version": "1.0.0",
+  "description": "Int8 TinyPawn inference + legal move generator, shared by both chips and the PC tools",
+  "frameworks": "arduino",
+  "build": { "srcFilter": "+<*.c> +<*.S>", "includeDir": "." , "srcDir": "."}
+}

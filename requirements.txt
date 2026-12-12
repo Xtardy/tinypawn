@@ -1,0 +1,5 @@
+numpy
+python-chess
+torch          # train/ only
+ruff           # optional, lint (config in train/ruff.toml)
+safetensors    # train/match.py with pawn's weights

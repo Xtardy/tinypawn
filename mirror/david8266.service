@@ -1,0 +1,20 @@
+[Unit]
+Description=Lichess bot david8266 (TinyPawn INT8, replica of the ESP8266)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=david
+WorkingDirectory=/opt/david8266
+EnvironmentFile=/opt/david8266/env
+ExecStart=/usr/bin/python3 -u /opt/david8266/bot.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

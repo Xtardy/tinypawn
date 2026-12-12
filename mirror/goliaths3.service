@@ -1,0 +1,20 @@
+[Unit]
+Description=Lichess bot goliaths3 (TinyPawn INT8, replica of the ESP32-S3)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=goliath
+WorkingDirectory=/opt/goliaths3
+EnvironmentFile=/opt/goliaths3/env
+ExecStart=/usr/bin/python3 -u /opt/goliaths3/bot.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

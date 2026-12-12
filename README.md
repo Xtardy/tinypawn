@@ -31,7 +31,8 @@ line-of-sight attention masks, trained on more data, had the small model learn f
 ## Run it
 
 Weights and firmware are on the [Releases page](../../releases/latest): `david.bin` and `goliath.bin`
-(int8, for the chips and the PC engine) and the float models. Firmware is built with
+(int8, for the chips and the PC engine) and the float models. The models are also on
+[Hugging Face](https://huggingface.co/xaviertardy/tinypawn). Firmware is built with
 [PlatformIO](https://platformio.org/) and flashed with esptool (`pip install platformio esptool`).
 
 **Offline demo on an ESP8266** (4 MB flash, e.g. ESP-12E / NodeMCU / Wemos D1 mini). No Wi-Fi, no

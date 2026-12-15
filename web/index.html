@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play TinyPawn on your board</title>
+<meta name="description" content="Play chess against a transformer running on an ESP8266 or ESP32-S3 plugged into your computer over USB.">
+<link rel="icon" href="pieces/wP.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Play TinyPawn on your board</h1>
+  <p class="lead">Plug in the chip over USB and play against it. Every move is computed on the board itself
+    (one forward pass of a small transformer, no search). The page only draws the board and passes the moves on.
+    <a href="https://github.com/Xtardy/tinypawn">How it works</a></p>
+</header>
+
+<main>
+  <section id="board-area">
+    <div id="eval" title="TinyPawn's own estimate of its winning chances"><div id="eval-fill"></div></div>
+    <div id="board-wrap">
+      <div id="board" role="grid" aria-label="Chess board"></div>
+      <div id="promo" hidden></div>
+    </div>
+  </section>
+
+  <aside id="panel">
+    <div id="conn">
+      <button id="connect" class="primary">Connect the board</button>
+      <span id="status" class="pill off">Not connected</span>
+    </div>
+    <p id="unsupported" class="warn" hidden>This browser cannot open serial ports. Use Chrome or Edge on a computer
+      (Web Serial API), from an https:// or http://localhost address.</p>
+    <p id="engine-name" class="muted"></p>
+
+    <div class="row">
+      <label>You play
+        <select id="color">
+          <option value="w">White</option>
+          <option value="b">Black</option>
+          <option value="r">Random</option>
+        </select>
+      </label>
+      <button id="new">New game</button>
+    </div>
+    <div class="row">
+      <button id="undo" title="Take back your last move">Take back</button>
+      <button id="flip">Flip board</button>
+      <button id="pgn" title="Copy the game in PGN">Copy PGN</button>
+    </div>
+
+    <p id="result" hidden></p>
+    <p id="thinking" class="muted"></p>
+    <ol id="moves"></ol>
+
+    <details id="setup">
+      <summary>First time? Put the engine on the board</summary>
+      <div id="install" hidden>
+        <p>One click flashes the USB firmware and the weights (Chrome or Edge, board plugged in, nothing else open on its port).
+          Count a few minutes for the ESP8266 and longer for the ESP32-S3 (6 MB).</p>
+        <p class="install-buttons">
+          <esp-web-install-button manifest="firmware/manifest-esp8266.json">
+            <button slot="activate">Install David on an ESP8266</button>
+          </esp-web-install-button>
+          <esp-web-install-button manifest="firmware/manifest-s3.json">
+            <button slot="activate">Install Goliath on an ESP32-S3</button>
+          </esp-web-install-button>
+        </p>
+      </div>
+      <p>From the repository, with PlatformIO and esptool:</p>
+<pre>
+# ESP8266 (ESP-12E / NodeMCU / Wemos D1 mini, 4 MB flash)
+python -m esptool --port COM3 write_flash 0x200000 david.bin
+cd firmware/usb && pio run -e esp8266 -t upload
+
+# ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM)
+cd firmware/usb && pio run -e s3 -t upload
+python -m esptool --chip esp32s3 --port COM4 write_flash 0x310000 goliath.bin
+</pre>
+      <p><code>david.bin</code> and <code>goliath.bin</code> are on the
+        <a href="https://github.com/Xtardy/tinypawn/releases/latest">Releases page</a>. A board that already runs the
+        Lichess bot keeps its weights: only the firmware upload is needed. The ESP8266 replies in about 2.8 s per
+        move, the ESP32-S3 in about 3 s.</p>
+    </details>
+
+    <details id="log-box">
+      <summary>Serial log</summary>
+      <div class="row">
+        <button id="reset" title="Restarts the chip (DTR/RTS pulse)">Restart the board</button>
+      </div>
+      <pre id="log"></pre>
+    </details>
+  </aside>
+</main>
+
+<footer class="muted">
+  TinyPawn, MIT license. Move rules by <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2).
+  Pieces by Colin M.L. Burnett (CC BY-SA 3.0).
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

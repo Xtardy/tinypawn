@@ -22,6 +22,7 @@ play on the bench.
 
 - **[David8266](https://lichess.org/@/David8266)**: ESP8266, 0.88M parameters, about 1730 blitz (170+ games)
 - **[GoliathS3](https://lichess.org/@/GoliathS3)**: ESP32-S3, 6.2M parameters, about 1840 blitz (150+ games)
+- **On your own board**: plug an ESP8266 or ESP32-S3 over USB and play in the browser ([Run it](#run-it)).
 
 This started as a port of Deven Joshi's [pawn](https://github.com/d3xvn/pawn), a 0.94M-parameter
 searchless chess model. The architecture, training recipe and evaluation protocol are his. I added
@@ -70,6 +71,28 @@ cd firmware/esp32s3
 cp include/secrets.h.example include/secrets.h
 pio run -e s3 -t upload
 python -m esptool --chip esp32s3 --port /dev/ttyACM0 write_flash 0x310000 goliath.bin   # ttyUSB0 on the UART port
+```
+
+**Play against the board in your browser.** Flash the USB firmware instead of the Lichess one: the chip
+becomes a UCI engine on its serial port (115200 baud, no Wi-Fi), and the page in `web/` talks to it with
+the Web Serial API (Chrome or Edge on a computer). The page only draws the board; every move is computed
+on the chip. The weights stay where they are, so a board that already runs the bot only needs the upload.
+
+```sh
+cd firmware/usb
+pio run -e esp8266 -t upload            # or -e s3 for Goliath (answers on both USB connectors)
+cd ../../web && python -m http.server 8000    # then open http://localhost:8000
+```
+
+The page is also published at [xtardy.github.io/tinypawn](https://xtardy.github.io/tinypawn/), where
+it can flash the firmware and the weights in one click (`tools/build_web.sh` builds that version). The
+same protocol works without a page: send `position startpos moves e2e4` then `go` in any serial
+monitor, the chip answers `bestmove ...`. `pc/uci_pc.c` is the same UCI engine for the PC, for any chess
+GUI:
+
+```sh
+gcc -O2 -Iengine pc/uci_pc.c engine/uci.c engine/pawn_int8.c engine/chess_pos.c -lm -o build/uci_pc
+build/uci_pc david.bin
 ```
 
 **On a PC** (Python 3.10+, `pip install -r requirements.txt`): the same C engine, bit-identical logits.

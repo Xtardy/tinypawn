@@ -16,7 +16,7 @@
 static const uint32_t BLOB_ADDR = 0x200000;
 extern "C" void pawn_yield(void) { yield(); }
 static void rd(uint32_t off, void *dst, uint32_t n) { ESP.flashRead(BLOB_ADDR + off, (uint32_t *)dst, n); }
-static bool blob_init(void) { return true; }
+static const char *blob_init(void) { return NULL; }
 // Blue LED of the ESP-12E (GPIO2, on when low), blinking on a timer interrupt during the blocking inference.
 static const uint8_t LED_PIN = 2;
 static void led_init(void) { pinMode(LED_PIN, OUTPUT); digitalWrite(LED_PIN, HIGH); }
@@ -33,10 +33,13 @@ static Stream *const g_port[PORTS] = {&Serial};
 static uint8_t *g_blob;
 extern "C" void pawn_yield(void) {}
 static void rd(uint32_t off, void *dst, uint32_t n) { memcpy(dst, g_blob + off, n); }
-static bool blob_init(void) {
+static const char *blob_init(void) {
   const esp_partition_t *p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, (esp_partition_subtype_t)0x40, "blob");
+  if (!p) return "no blob partition in the flash table";
   g_blob = (uint8_t *)heap_caps_malloc(pawn_blob_size(), MALLOC_CAP_SPIRAM);
-  return p && g_blob && esp_partition_read(p, 0, g_blob, pawn_blob_size()) == ESP_OK;
+  if (!g_blob) return "no PSRAM (needs an ESP32-S3 with 8 MB OPI PSRAM)";
+  if (esp_partition_read(p, 0, g_blob, pawn_blob_size()) != ESP_OK) return "cannot read the blob partition";
+  return NULL;
 }
 static void led_init(void) {}
 static void led_think(int) {}
@@ -62,6 +65,8 @@ void setup() {
   Serial.setRxBufferSize(1024);
   Serial.begin(115200);
 #else
+  Serial.setRxBufferSize(LINE_CAP);
+  Serial0.setRxBufferSize(LINE_CAP);
   Serial.begin(115200);
   Serial0.begin(115200);
 #endif
@@ -70,7 +75,8 @@ void setup() {
   g_uci.weights_where = BLOB_WHERE;
   g_uci.rd = rd;
   g_uci.ws = pawn_ws_new();
-  g_uci.ok = g_uci.ws && blob_init() && uci_blob_ok(rd);
+  g_uci.err = g_uci.ws ? blob_init() : NULL;
+  g_uci.ok = g_uci.ws && !g_uci.err && uci_blob_ok(rd);
   g_uci.out = out_line;
   g_uci.ms = ms;
   g_uci.think = led_think;

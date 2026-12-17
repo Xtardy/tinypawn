@@ -54,10 +54,15 @@ void uci_init(uci_t *u) {
     hist_reset();
 }
 
-void uci_hello(uci_t *u) {
-    if (u->ok) out(u, "info string %s ready", u->name);
+static void emit_err(uci_t *u) {
+    if (u->err) out(u, "info string error: %s", u->err);
     else if (!u->ws) out(u, "info string error: not enough RAM for the workspace (%u bytes)", (unsigned)pawn_ws_size());
     else out(u, "info string error: no TinyPawn weights at %s, flash them first", u->weights_where);
+}
+
+void uci_hello(uci_t *u) {
+    if (u->ok) out(u, "info string %s ready", u->name);
+    else emit_err(u);
 }
 
 // "position startpos moves e2e4 ..." or "position fen <fields> moves ...". On an illegal move the position
@@ -78,6 +83,8 @@ static void cmd_position(uci_t *u, char *s) {
         if (pos_set_fen(&g_pos, fen)) {
             out(u, "info string error: bad FEN %s", fen);
             pos_start(&g_pos);
+            hist_reset();
+            return;
         }
     } else {
         out(u, "info string error: position needs startpos or fen");
@@ -106,7 +113,7 @@ static void cmd_go(uci_t *u) {
     int n = pos_encode(&g_pos, board, &c, &e, idx, mv);
     if (n <= 0) { out(u, "bestmove 0000"); return; }  // mate or stalemate
     if (!u->ok) {
-        out(u, "info string error: no TinyPawn weights at %s", u->weights_where);
+        emit_err(u);
         out(u, "bestmove 0000");
         return;
     }
@@ -155,7 +162,7 @@ void uci_command(uci_t *u, char *s) {
         out(u, "id author Xavier Tardy");
         out(u, "uciok");
     } else if (!strcmp(t, "isready")) {
-        if (!u->ok) out(u, "info string error: no TinyPawn weights at %s, flash them first", u->weights_where);
+        if (!u->ok) emit_err(u);
         out(u, "readyok");
     } else if (!strcmp(t, "ucinewgame")) {
         pos_start(&g_pos);

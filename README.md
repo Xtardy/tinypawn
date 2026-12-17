@@ -1,6 +1,14 @@
 # TinyPawn: a chess engine on a $2 Wi-Fi chip
 
-<p align="center"><img src="docs/img/tinypawn.gif" width="720" alt="One of the ESP8266's wins against Stockfish 19 at its 2500 Elo setting"></p>
+<p align="center">
+  <a href="https://xtardy.github.io/tinypawn/"><img src="https://img.shields.io/badge/Play_%26_Flash_over_USB-xtardy.github.io%2Ftinypawn-2f6f3e?style=for-the-badge" alt="Play and Flash over USB"></a>
+  <a href="https://lichess.org/@/David8266"><img src="https://img.shields.io/badge/David8266-~1730_blitz-4c566a?style=for-the-badge" alt="David8266 on Lichess"></a>
+  <a href="https://lichess.org/@/GoliathS3"><img src="https://img.shields.io/badge/GoliathS3-~1840_blitz-4c566a?style=for-the-badge" alt="GoliathS3 on Lichess"></a>
+  <a href="https://huggingface.co/xaviertardy/tinypawn"><img src="https://img.shields.io/badge/Hugging_Face-Models-d97706?style=for-the-badge" alt="Models on Hugging Face"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3b82f6?style=for-the-badge" alt="MIT License"></a>
+</p>
+
+<p align="center"><img src="docs/img/demo.avif" width="860" alt="A $2 ESP8266 playing from Morphy's Opera Game, live over USB: the blue LED blinks while it thinks"></p>
 
 An ESP8266 plays chess by itself. For each move it runs a 0.88M-parameter transformer over the 64
 squares and plays the top-scoring legal move. No search, no opening book, no Stockfish on the board
@@ -12,7 +20,7 @@ Its big brother, a 6.2M-parameter model, runs on an ESP32-S3 (240 MHz, with SIMD
 Why no search? Because then it plays on intuition. It never calculates a single variation: it looks at
 the board once and goes with the move that feels right, like a strong player in a bullet or blitz game. The
 result feels oddly human: natural developing moves, sacrifices it senses rather than computes (the
-bishop sacrifice above), and now and then a blunder no real engine would ever make.
+bishop sacrifice in the Stockfish game below), and now and then a blunder no real engine would ever make.
 
 ## Play it
 
@@ -22,7 +30,7 @@ play on the bench.
 
 - **[David8266](https://lichess.org/@/David8266)**: ESP8266, 0.88M parameters, about 1730 blitz (170+ games)
 - **[GoliathS3](https://lichess.org/@/GoliathS3)**: ESP32-S3, 6.2M parameters, about 1840 blitz (150+ games)
-- **On your own board**: plug an ESP8266 or ESP32-S3 over USB and play in the browser ([Run it](#run-it)).
+- **On your own board**: flash and play directly in the browser over USB at **[xtardy.github.io/tinypawn](https://xtardy.github.io/tinypawn/)** ([Run it](#run-it)).
 
 This started as a port of Deven Joshi's [pawn](https://github.com/d3xvn/pawn), a 0.94M-parameter
 searchless chess model. The architecture, training recipe and evaluation protocol are his. I added
@@ -75,7 +83,7 @@ python -m esptool --chip esp32s3 --port /dev/ttyACM0 write_flash 0x310000 goliat
 
 **Play against the board in your browser.** Flash the USB firmware instead of the Lichess one: the chip
 becomes a UCI engine on its serial port (115200 baud, no Wi-Fi), and the page in `web/` talks to it with
-the Web Serial API (Chrome or Edge on a computer). The page only draws the board; every move is computed
+the Web Serial API (Chrome, Edge or Firefox 151+ on a computer). The page only draws the board; every move is computed
 on the chip. The weights stay where they are, so a board that already runs the bot only needs the upload.
 
 ```sh
@@ -84,11 +92,12 @@ pio run -e esp8266 -t upload            # or -e s3 for Goliath (answers on both 
 cd ../../web && python -m http.server 8000    # then open http://localhost:8000
 ```
 
-The page is also published at [xtardy.github.io/tinypawn](https://xtardy.github.io/tinypawn/), where
-it can flash the firmware and the weights in one click (`tools/build_web.sh` builds that version). The
-same protocol works without a page: send `position startpos moves e2e4` then `go` in any serial
-monitor, the chip answers `bestmove ...`. `pc/uci_pc.c` is the same UCI engine for the PC, for any chess
-GUI:
+The page is also published at [xtardy.github.io/tinypawn](https://xtardy.github.io/tinypawn/), with a
+direct `esptool-js` one-click flasher (`tools/build_web.sh` builds that version) that auto-detects
+ESP8266/ESP32-S3 and supports firmware-only updates; Chrome or Edge is recommended for flashing (Firefox
+has a known quirk on Windows with older CH340 drivers). The same protocol works without a page: send
+`position startpos moves e2e4` then `go` in any serial monitor, the chip answers `bestmove ...`.
+`pc/uci_pc.c` is the same UCI engine for the PC, for any chess GUI:
 
 ```sh
 gcc -O2 -Iengine pc/uci_pc.c engine/uci.c engine/pawn_int8.c engine/chess_pos.c -lm -o build/uci_pc
@@ -115,6 +124,8 @@ from DeepMind's [searchless_chess](https://github.com/google-deepmind/searchless
 ```
 engine/            int8 inference + legal move generator in C, shared by everything below
 firmware/esp8266/  David8266 (PlatformIO)      firmware/esp32s3/  GoliathS3 (PlatformIO)
+firmware/usb/      USB UCI firmware for both chips (no Wi-Fi, 115200 baud)
+web/               browser chessboard + one-click esptool-js flasher (Web Serial)
 pc/                the same engine on a PC: bit-identical logits, used for every accuracy number below
 mirror/            Lichess bot that runs the PC engine at the chip's pace (for a small server)
 tools/             int8 conversion, reference implementation in numpy, puzzles, matches
@@ -139,6 +150,8 @@ docs/              architecture notes and the figures
 | Lichess blitz | ~1730 | ~1840 | |
 
 ### Against Stockfish
+
+<p align="center"><img src="docs/img/tinypawn.gif" width="720" alt="One of the ESP8266's wins against Stockfish 19 at its 2500 Elo setting"></p>
 
 Score against Stockfish 19 at a fixed `UCI_Elo`, 1000 games per level, 50 ms per move, pawn's protocol
 (`train/match.py`), float models (int8 changes them by −9 ±10 Elo for David, +4 ±10 for Goliath, see below). All three were run on the same machine.

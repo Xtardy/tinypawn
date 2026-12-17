@@ -13,6 +13,7 @@ extern "C" {
 typedef struct {
     const char *name;          // "id name" answer
     const char *weights_where; // where the weights are expected, for the error message
+    const char *err;           // optional platform error (e.g. missing PSRAM), overrides weights_where
     pawn_read_fn rd;
     void *ws;                  // workspace from pawn_ws_new()
     int ok;                    // weights present and matching the compiled model (see uci_blob_ok)

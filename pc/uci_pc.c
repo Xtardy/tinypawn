@@ -12,7 +12,7 @@
 static unsigned char *blob;
 static long blob_sz;
 static void rd(uint32_t off, void *dst, uint32_t n) {
-    if (off + n <= (unsigned long)blob_sz) memcpy(dst, blob + off, n);
+    if (blob && off <= (unsigned long)blob_sz && n <= (unsigned long)blob_sz - off) memcpy(dst, blob + off, n);
     else memset(dst, 0, n);
 }
 void pawn_yield(void) {}
@@ -27,9 +27,15 @@ int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "usage: uci_pc BLOB\n"); return 2; }
     FILE *f = fopen(argv[1], "rb");
     if (f) {
-        fseek(f, 0, SEEK_END); blob_sz = ftell(f); rewind(f);
-        blob = malloc(blob_sz);
-        if (fread(blob, 1, blob_sz, f) != (size_t)blob_sz) blob_sz = 0;
+        if (!fseek(f, 0, SEEK_END)) {
+            long sz = ftell(f);
+            if (sz > 0) {
+                rewind(f);
+                blob = malloc((size_t)sz);
+                if (blob && fread(blob, 1, (size_t)sz, f) == (size_t)sz) blob_sz = sz;
+                else { free(blob); blob = NULL; }
+            }
+        }
         fclose(f);
     }
     uci_t u = {0};
@@ -45,7 +51,9 @@ int main(int argc, char **argv) {
     static char line[65536];
     while (fgets(line, sizeof line, stdin)) {
         line[strcspn(line, "\r\n")] = 0;
-        if (!strcmp(line, "quit")) break;
+        char *p = line;
+        while (*p == ' ' || *p == '\t') p++;
+        if (!strncmp(p, "quit", 4) && (!p[4] || p[4] == ' ' || p[4] == '\t')) break;
         uci_command(&u, line);
     }
     return 0;
